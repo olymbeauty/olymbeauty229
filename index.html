@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catalogue produits · Supabase</title>
+  <!-- Font Awesome pour les icônes -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background: #f4f6fa;
+      padding: 2rem 1.5rem;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      max-width: 1300px;
+      width: 100%;
+    }
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 600;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.25rem;
+    }
+    .sub {
+      color: #475569;
+      margin-bottom: 2rem;
+      border-left: 4px solid #3b82f6;
+      padding-left: 1rem;
+      font-weight: 400;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .sub i {
+      color: #3b82f6;
+    }
+    .btn {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      padding: 0.6rem 1.2rem;
+      border-radius: 30px;
+      font-weight: 500;
+      font-size: 0.95rem;
+      color: #1e293b;
+      cursor: pointer;
+      transition: 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+    }
+    .btn-primary {
+      background: #3b82f6;
+      border-color: #3b82f6;
+      color: white;
+      box-shadow: 0 4px 8px -2px rgba(59,130,246,0.25);
+    }
+    .btn-primary:hover {
+      background: #2563eb;
+      border-color: #2563eb;
+      transform: scale(1.02);
+    }
+    .btn-danger {
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
+    .btn-danger:hover {
+      background: #fee2e2;
+      border-color: #f87171;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #cbd5e1;
+    }
+    .btn-outline:hover {
+      background: #f1f5f9;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .badge-supabase {
+      background: #1e293b;
+      color: #94a3b8;
+      padding: 0.3rem 0.9rem;
+      border-radius: 40px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid #334155;
+    }
+    .badge-supabase i {
+      color: #3b82f6;
+    }
+
+    /* Grille produits */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1.8rem;
+      margin-top: 0.5rem;
+    }
+    .product-card {
+      background: white;
+      border-radius: 24px;
+      padding: 1.2rem 1.2rem 1.5rem;
+      box-shadow: 0 8px 20px -8px rgba(0,0,0,0.08);
+      transition: all 0.2s;
+      border: 1px solid #e9edf2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .product-card:hover {
+      box-shadow: 0 16px 28px -12px rgba(0,0,0,0.12);
+      border-color: #b9c7da;
+      transform: translateY(-4px);
+    }
+    .product-img {
+      width: 100%;
+      aspect-ratio: 1/1;
+      object-fit: cover;
+      border-radius: 16px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 0.8rem;
+    }
+    .product-name {
+      font-weight: 600;
+      font-size: 1.2rem;
+      color: #0f172a;
+      margin: 0.3rem 0 0.2rem;
+    }
+    .product-price {
+      font-weight: 500;
+      color: #2563eb;
+      background: #eff6ff;
+      padding: 0.2rem 0.9rem;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      display: inline-block;
+      margin: 0.4rem 0 0.8rem;
+    }
+    .card-actions {
+      display: flex;
+      gap: 0.6rem;
+      margin-top: 0.5rem;
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .card-actions .btn {
+      padding: 0.4rem 1rem;
+      font-size: 0.8rem;
+      border-radius: 40px;
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+    .modal {
+      background: white;
+      max-width: 480px;
+      width: 90%;
+      padding: 2rem 1.8rem 2rem;
+      border-radius: 36px;
+      box-shadow: 0 40px 60px -20px #0f172a40;
+      animation: modalIn 0.25s ease;
+    }
+    @keyframes modalIn {
+      0% { opacity: 0; transform: scale(0.96) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal h2 {
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .modal label {
+      font-weight: 500;
+      color: #1e293b;
+      font-size: 0.9rem;
+      display: block;
+      margin-top: 1rem;
+      margin-bottom: 0.25rem;
+    }
+    .modal input, .modal textarea {
+      width: 100%;
+      padding: 0.7rem 1rem;
+      border: 1px solid #d1d5db;
+      border-radius: 60px;
+      font-size: 0.95rem;
+      background: #fafcff;
+      transition: 0.15s;
+    }
+    .modal input:focus, .modal textarea:focus {
+      outline: 2px solid #3b82f6;
+      border-color: transparent;
+    }
+    .modal textarea {
+      border-radius: 20px;
+      resize: vertical;
+      min-height: 60px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.8rem;
+      margin-top: 2rem;
+    }
+    .file-input-wrapper {
+      background: #f1f5f9;
+      border-radius: 80px;
+      padding: 0.2rem 0.2rem 0.2rem 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px dashed #94a3b8;
+      margin: 0.5rem 0 0.2rem;
+    }
+    .file-input-wrapper input[type="file"] {
+      border: none;
+      padding: 0.4rem 0;
+      background: transparent;
+      font-size: 0.8rem;
+      width: 100%;
+    }
+    .file-input-wrapper input[type="file"]::file-selector-button {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 0.3rem 1rem;
+      border-radius: 60px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* état vide */
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 4rem 0;
+      color: #64748b;
+    }
+    .empty-state i {
+      font-size: 3.5rem;
+      color: #cbd5e1;
+      margin-bottom: 1rem;
+    }
+    .empty-state p {
+      font-size: 1.2rem;
+    }
+
+    .loading {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    /* mobile */
+    @media (max-width: 640px) {
+      .toolbar { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap;">
+    <div>
+      <h1><i class="fas fa-box-open" style="color: #3b82f6;"></i> Catalogue</h1>
+      <div class="sub">
+        <span><i class="fas fa-database"></i> connecté à Supabase · <span id="productCount">0</span> produits</span>
+        <span class="badge-supabase"><i class="fas fa-cloud"></i> supabase</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barre d'outils -->
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <button class="btn btn-primary" id="openAddModal"><i class="fas fa-plus-circle"></i> Ajouter</button>
+      <button class="btn btn-outline" id="refreshBtn"><i class="fas fa-sync-alt"></i> Rafraîchir</button>
+    </div>
+    <div style="font-size:0.9rem; color:#475569;">
+      <i class="fas fa-image"></i> Image depuis galerie
+    </div>
+  </div>
+
+  <!-- Grille produits -->
+  <div id="productGrid" class="product-grid">
+    <!-- les cartes seront injectées ici -->
+    <div class="empty-state" id="emptyState">
+      <i class="fas fa-cubes"></i>
+      <p>Aucun produit dans le catalogue</p>
+      <button class="btn btn-primary" style="margin-top:1rem;" id="openAddModalEmpty"><i class="fas fa-plus"></i> Ajouter un produit</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AJOUT / ÉDITION -->
+<div class="modal-overlay" id="productModal">
+  <div class="modal">
+    <h2 id="modalTitle"><i class="fas fa-pen-fancy"></i> Nouveau produit</h2>
+    <form id="productForm">
+      <input type="hidden" id="productId" value="">
+      <label for="productName">Nom</label>
+      <input type="text" id="productName" placeholder="Ex: Chaise ergonomique" required>
+
+      <label for="productPrice">Prix (€)</label>
+      <input type="number" id="productPrice" placeholder="49.99" step="0.01" required>
+
+      <label for="productImage">Image (URL ou depuis galerie)</label>
+      <div class="file-input-wrapper">
+        <input type="file" id="productImageFile" accept="image/*">
+        <span style="font-size:0.8rem; color:#475569; margin-right:8px;"><i class="fas fa-upload"></i></span>
+      </div>
+      <input type="text" id="productImageUrl" placeholder="Ou collez une URL d'image" style="margin-top:0.4rem;">
+
+      <label for="productDescription">Description (optionnelle)</label>
+      <textarea id="productDescription" placeholder="Description courte..."></textarea>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="closeModalBtn">Annuler</button>
+        <button type="submit" class="btn btn-primary" id="saveProductBtn"><i class="fas fa-save"></i> Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Inclusion de Supabase JS -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ------------------------------------------------------------
+  // 1. Configuration Supabase (remplacez par vos identifiants)
+  // ------------------------------------------------------------
+  const SUPABASE_URL = 'https://votre-projet.supabase.co';          // <--- À MODIFIER
+  const SUPABASE_ANON_KEY = 'votre-clé-anon-publique';             // <--- À MODIFIER
+
+  // Si vous n'avez pas de compte Supabase, commentez les lignes ci-dessous
+  // et utilisez le mode "démo" avec des données fictives.
+  // Pour activer le mode démo, définissez USE_DEMO = true
+  const USE_DEMO = true;   // ← mettre false pour utiliser Supabase
+
+  // Initialisation Supabase (uniquement si USE_DEMO = false)
+  let supabase = null;
+  if (!USE_DEMO) {
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+
+  // ------------------------------------------------------------
+  // 2. État & références DOM
+  // ------------------------------------------------------------
+  let products = [];
+  const grid = document.getElementById('productGrid');
+  const emptyState = document.getElementById('emptyState');
+  const productCount = document.getElementById('productCount');
+
+  // Modal
+  const modal = document.getElementById('productModal');
+  const modalTitle = document.getElementById('modalTitle');
+  const form = document.getElementById('productForm');
+  const productId = document.getElementById('productId');
+  const productName = document.getElementById('productName');
+  const productPrice = document.getElementById('productPrice');
+  const productImageUrl = document.getElementById('productImageUrl');
+  const productImageFile = document.getElementById('productImageFile');
+  const productDescription = document.getElementById('productDescription');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+  const saveBtn = document.getElementById('saveProductBtn');
+
+  // boutons
+  const openAddModal = document.getElementById('openAddModal');
+  const openAddModalEmpty = document.getElementById('openAddModalEmpty');
+  const refreshBtn = document.getElementById('refreshBtn');
+
+  // ------------------------------------------------------------
+  // 3. Fonctions CRUD (avec ou sans Supabase)
+  // ------------------------------------------------------------
+  async function fetchProducts() {
+    if (USE_DEMO) {
+      // Données de démo
+      products = [
+        { id: 1, name: 'Chaise ergonomique', price: 89.99, image: 'https://picsum.photos/id/1/300/300', description: 'Confortable et design' },
+        { id: 2, name: 'Lampe de bureau LED', price: 39.99, image: 'https://picsum.photos/id/26/300/300', description: 'Éclairage ajustable' },
+        { id: 3, name: 'Table à manger en chêne', price: 249.00, image: 'https://picsum.photos/id/30/300/300', description: 'Naturelle et robuste' },
+      ];
+      renderProducts();
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase.from('products').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      products = data || [];
+      renderProducts();
+    } catch (err) {
+      alert('Erreur chargement : ' + err.message);
+      products = [];
+      renderProducts();
+    }
+  }
+
+  async function saveProduct(product) {
+    if (USE_DEMO) {
+      if (product.id) {
+        // modification en mémoire
+        const index = products.findIndex(p => p.id === product.id);
+        if (index !== -1) products[index] = product;
+      } else {
+        product.id = Date.now();
+        products.unshift(product);
+      }
+      renderProducts();
+      return;
+    }
+
+    try {
+      if (product.id) {
+        const { error } = await supabase.from('products').update({
+          name: product.name,
+          price: product.price,
+          image: product.image,
+          description: product.description,
+        }).eq('id', product.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('products').insert({
+          name: product.name,
+          price: product.price,
+          image: product.image,
+          description: product.description,
+        });
+        if (error) throw error;
+      }
+      await fetchProducts();
+    } catch (err) {
+      alert('Erreur sauvegarde : ' + err.message);
+    }
+  }
+
+  async function deleteProduct(id) {
+    if (USE_DEMO) {
+      products = products.filter(p => p.id !== id);
+      renderProducts();
+      return;
+    }
+
+    try {
+      const { error } = await supabase.from('products').delete().eq('id', id);
+      if (error) throw error;
+      await fetchProducts();
+    } catch (err) {
+      alert('Erreur suppression : ' + err.message);
+    }
+  }
+
+  // ------------------------------------------------------------
+  // 4. Rendu des produits
+  // ------------------------------------------------------------
+  function renderProducts() {
+    // vider la grille (conserve l'emptyState)
+    const items = grid.querySelectorAll('.product-card');
+    items.forEach(el => el.remove());
+
+    if (products.length === 0) {
+      emptyState.style.display = 'block';
+    } else {
+      emptyState.style.display = 'none';
+    }
+
+    productCount.textContent = products.length;
+
+    products.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'product-card';
+      card.dataset.id = p.id;
+
+      const img = document.createElement('img');
+      img.className = 'product-img';
+      img.src = p.image || 'https://picsum.photos/seed/'+p.id+'/300/300';
+      img.alt = p.name;
+      img.onerror = () => { img.src = 'https://picsum.photos/seed/fallback/300/300'; };
+
+      const name = document.createElement('div');
+      name.className = 'product-name';
+      name.textContent = p.name;
+
+      const price = document.createElement('div');
+      price.className = 'product-price';
+      price.textContent = `${parseFloat(p.price).toFixed(2)} €`;
+
+      const desc = document.createElement('div');
+      desc.style.cssText = 'font-size:0.8rem; color:#475569; margin:0.2rem 0 0.6rem;';
+      desc.textContent = p.description || '';
+
+      const actions = document.createElement('div');
+      actions.className = 'card-actions';
+
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn btn-outline';
+      editBtn.innerHTML = '<i class="fas fa-edit"></i> Modifier';
+      editBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openEditModal(p.id);
+      });
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'btn btn-danger';
+      deleteBtn.innerHTML = '<i class="fas fa-trash-alt"></i> Supprimer';
+      deleteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (confirm(`Supprimer "${p.name}" ?`)) {
+          deleteProduct(p.id);
+        }
+      });
+
+      actions.append(editBtn, deleteBtn);
+      card.append(img, name, price, desc, actions);
+      grid.appendChild(card);
+    });
+  }
+
+  // ------------------------------------------------------------
+  // 5. Gestion du modal / formulaire
+  // ------------------------------------------------------------
+  function openEditModal(id) {
+    const product = products.find(p => p.id === id);
+    if (!product) return;
+    modalTitle.innerHTML = '<i class="fas fa-edit"></i> Modifier le produit';
+    productId.value = product.id;
+    productName.value = product.name;
+    productPrice.value = product.price;
+    productImageUrl.value = product.image || '';
+    productDescription.value = product.description || '';
+    productImageFile.value = ''; // reset
+    modal.classList.add('active');
+  }
+
+  function resetModal() {
+    productId.value = '';
+    productName.value = '';
+    productPrice.value = '';
+    productImageUrl.value = '';
+    productDescription.value = '';
+    productImageFile.value = '';
+    modalTitle.innerHTML = '<i class="fas fa-plus-circle"></i> Nouveau produit';
+  }
+
+  openAddModal.addEventListener('click', () => {
+    resetModal();
+    modal.classList.add('active');
+  });
+  openAddModalEmpty.addEventListener('click', () => {
+    resetModal();
+    modal.classList.add('active');
+  });
+  closeModalBtn.addEventListener('click', () => modal.classList.remove('active'));
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) modal.classList.remove('active');
+  });
+
+  // Gestion du fichier image : pré-remplir l'URL avec un DataURL (galerie)
+  productImageFile.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      productImageUrl.value = ev.target.result;  // image encodée en base64
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Soumission formulaire
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = productId.value ? parseInt(productId.value) : null;
+    const name = productName.value.trim();
+    const price = parseFloat(productPrice.value);
+    const image = productImageUrl.value.trim() || 'https://picsum.photos/seed/'+Date.now()+'/300/300';
+    const description = productDescription.value.trim();
+
+    if (!name || isNaN(price) || price < 0) {
+      alert('Veuillez saisir un nom et un prix valide.');
+      return;
+    }
+
+    const product = { id, name, price, image, description };
+    await saveProduct(product);
+    modal.classList.remove('active');
+    // rafraîchir l'affichage (si Supabase, fetchProducts est appelé dans save)
+    if (USE_DEMO) renderProducts();
+  });
+
+  // Rafraîchir
+  refreshBtn.addEventListener('click', fetchProducts);
+
+  // ------------------------------------------------------------
+  // 6. Lancement
+  // ------------------------------------------------------------
+  fetchProducts();
+</script>
+</body>
+</html>
