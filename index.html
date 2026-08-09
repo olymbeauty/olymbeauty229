@@ -373,21 +373,13 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   // ------------------------------------------------------------
-  // 1. Configuration Supabase (remplacez par vos identifiants)
+  // 1. Configuration Supabase (VOS IDENTIFIANTS)
   // ------------------------------------------------------------
-  const SUPABASE_URL = 'https://votre-projet.supabase.co';          // <--- À MODIFIER
-  const SUPABASE_ANON_KEY = 'votre-clé-anon-publique';             // <--- À MODIFIER
+  const SUPABASE_URL = 'https://ycjomnizzxbnasxbcbsv.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_D9VvRVOzKgmBIREOV9Li-Q_K83yFWFQ';
 
-  // Si vous n'avez pas de compte Supabase, commentez les lignes ci-dessous
-  // et utilisez le mode "démo" avec des données fictives.
-  // Pour activer le mode démo, définissez USE_DEMO = true
-  const USE_DEMO = true;   // ← mettre false pour utiliser Supabase
-
-  // Initialisation Supabase (uniquement si USE_DEMO = false)
-  let supabase = null;
-  if (!USE_DEMO) {
-    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  }
+  // Initialisation Supabase
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   // ------------------------------------------------------------
   // 2. État & références DOM
@@ -416,83 +408,74 @@
   const refreshBtn = document.getElementById('refreshBtn');
 
   // ------------------------------------------------------------
-  // 3. Fonctions CRUD (avec ou sans Supabase)
+  // 3. Fonctions CRUD avec Supabase
   // ------------------------------------------------------------
   async function fetchProducts() {
-    if (USE_DEMO) {
-      // Données de démo
-      products = [
-        { id: 1, name: 'Chaise ergonomique', price: 89.99, image: 'https://picsum.photos/id/1/300/300', description: 'Confortable et design' },
-        { id: 2, name: 'Lampe de bureau LED', price: 39.99, image: 'https://picsum.photos/id/26/300/300', description: 'Éclairage ajustable' },
-        { id: 3, name: 'Table à manger en chêne', price: 249.00, image: 'https://picsum.photos/id/30/300/300', description: 'Naturelle et robuste' },
-      ];
-      renderProducts();
-      return;
-    }
-
     try {
-      const { data, error } = await supabase.from('products').select('*').order('created_at', { ascending: false });
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .order('created_at', { ascending: false });
+      
       if (error) throw error;
       products = data || [];
       renderProducts();
     } catch (err) {
-      alert('Erreur chargement : ' + err.message);
+      console.error('Erreur chargement :', err);
+      alert('❌ Erreur lors du chargement des produits : ' + err.message);
       products = [];
       renderProducts();
     }
   }
 
   async function saveProduct(product) {
-    if (USE_DEMO) {
-      if (product.id) {
-        // modification en mémoire
-        const index = products.findIndex(p => p.id === product.id);
-        if (index !== -1) products[index] = product;
-      } else {
-        product.id = Date.now();
-        products.unshift(product);
-      }
-      renderProducts();
-      return;
-    }
-
     try {
       if (product.id) {
-        const { error } = await supabase.from('products').update({
-          name: product.name,
-          price: product.price,
-          image: product.image,
-          description: product.description,
-        }).eq('id', product.id);
+        // Mise à jour
+        const { error } = await supabase
+          .from('products')
+          .update({
+            name: product.name,
+            price: product.price,
+            image: product.image,
+            description: product.description,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', product.id);
+        
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('products').insert({
-          name: product.name,
-          price: product.price,
-          image: product.image,
-          description: product.description,
-        });
+        // Insertion
+        const { error } = await supabase
+          .from('products')
+          .insert({
+            name: product.name,
+            price: product.price,
+            image: product.image,
+            description: product.description
+          });
+        
         if (error) throw error;
       }
       await fetchProducts();
     } catch (err) {
-      alert('Erreur sauvegarde : ' + err.message);
+      console.error('Erreur sauvegarde :', err);
+      alert('❌ Erreur lors de la sauvegarde : ' + err.message);
     }
   }
 
   async function deleteProduct(id) {
-    if (USE_DEMO) {
-      products = products.filter(p => p.id !== id);
-      renderProducts();
-      return;
-    }
-
     try {
-      const { error } = await supabase.from('products').delete().eq('id', id);
+      const { error } = await supabase
+        .from('products')
+        .delete()
+        .eq('id', id);
+      
       if (error) throw error;
       await fetchProducts();
     } catch (err) {
-      alert('Erreur suppression : ' + err.message);
+      console.error('Erreur suppression :', err);
+      alert('❌ Erreur lors de la suppression : ' + err.message);
     }
   }
 
@@ -519,9 +502,11 @@
 
       const img = document.createElement('img');
       img.className = 'product-img';
-      img.src = p.image || 'https://picsum.photos/seed/'+p.id+'/300/300';
+      img.src = p.image || 'https://picsum.photos/seed/' + p.id + '/300/300';
       img.alt = p.name;
-      img.onerror = () => { img.src = 'https://picsum.photos/seed/fallback/300/300'; };
+      img.onerror = () => { 
+        img.src = 'https://picsum.photos/seed/fallback' + Date.now() + '/300/300'; 
+      };
 
       const name = document.createElement('div');
       name.className = 'product-name';
@@ -607,7 +592,7 @@
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
-      productImageUrl.value = ev.target.result;  // image encodée en base64
+      productImageUrl.value = ev.target.result; // image encodée en base64
     };
     reader.readAsDataURL(file);
   });
@@ -618,19 +603,17 @@
     const id = productId.value ? parseInt(productId.value) : null;
     const name = productName.value.trim();
     const price = parseFloat(productPrice.value);
-    const image = productImageUrl.value.trim() || 'https://picsum.photos/seed/'+Date.now()+'/300/300';
+    const image = productImageUrl.value.trim() || 'https://picsum.photos/seed/' + Date.now() + '/300/300';
     const description = productDescription.value.trim();
 
     if (!name || isNaN(price) || price < 0) {
-      alert('Veuillez saisir un nom et un prix valide.');
+      alert('⚠️ Veuillez saisir un nom et un prix valide.');
       return;
     }
 
     const product = { id, name, price, image, description };
     await saveProduct(product);
     modal.classList.remove('active');
-    // rafraîchir l'affichage (si Supabase, fetchProducts est appelé dans save)
-    if (USE_DEMO) renderProducts();
   });
 
   // Rafraîchir
@@ -639,6 +622,7 @@
   // ------------------------------------------------------------
   // 6. Lancement
   // ------------------------------------------------------------
+  // Charger les produits au démarrage
   fetchProducts();
 </script>
 </body>
