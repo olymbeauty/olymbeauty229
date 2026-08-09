@@ -118,7 +118,6 @@
       color: #3b82f6;
     }
 
-    /* Grille produits */
     .product-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -183,7 +182,6 @@
       justify-content: center;
     }
 
-    /* Modal */
     .modal-overlay {
       position: fixed;
       top: 0; left: 0; width: 100%; height: 100%;
@@ -277,7 +275,6 @@
       cursor: pointer;
     }
 
-    /* état vide */
     .empty-state {
       grid-column: 1 / -1;
       text-align: center;
@@ -293,12 +290,6 @@
       font-size: 1.2rem;
     }
 
-    .loading {
-      opacity: 0.6;
-      pointer-events: none;
-    }
-
-    /* Notification */
     .notification {
       position: fixed;
       top: 20px;
@@ -326,7 +317,6 @@
       to { transform: translateX(0); opacity: 1; }
     }
 
-    /* mobile */
     @media (max-width: 640px) {
       .toolbar { flex-direction: column; align-items: stretch; }
     }
@@ -344,7 +334,6 @@
     </div>
   </div>
 
-  <!-- Barre d'outils -->
   <div class="toolbar">
     <div class="toolbar-left">
       <button class="btn btn-primary" id="openAddModal"><i class="fas fa-plus-circle"></i> Ajouter</button>
@@ -355,7 +344,6 @@
     </div>
   </div>
 
-  <!-- Grille produits -->
   <div id="productGrid" class="product-grid">
     <div class="empty-state" id="emptyState">
       <i class="fas fa-cubes"></i>
@@ -365,7 +353,6 @@
   </div>
 </div>
 
-<!-- MODAL AJOUT / ÉDITION -->
 <div class="modal-overlay" id="productModal">
   <div class="modal">
     <h2 id="modalTitle"><i class="fas fa-pen-fancy"></i> Nouveau produit</h2>
@@ -400,336 +387,334 @@
   // ------------------------------------------------------------
   // 1. Configuration Supabase
   // ------------------------------------------------------------
-  const SUPABASE_URL = 'https://ycjomnizzxbnasxbcbsv.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_D9VvRVOzKgmBIREOV9Li-Q_K83yFWFQ';
+  (function() {
+    'use strict';
+    
+    const SUPABASE_URL = 'https://ycjomnizzxbnasxbcbsv.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_D9VvRVOzKgmBIREOV9Li-Q_K83yFWFQ';
 
-  console.log('🔌 Connexion à Supabase...');
-  console.log('URL:', SUPABASE_URL);
-  console.log('Clé:', SUPABASE_ANON_KEY.substring(0, 20) + '...');
+    console.log('🔌 Connexion à Supabase...');
+    console.log('URL:', SUPABASE_URL);
+    console.log('Clé:', SUPABASE_ANON_KEY.substring(0, 20) + '...');
 
-  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // Utilisation de window.supabase pour éviter les conflits
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-  // ------------------------------------------------------------
-  // 2. État & références DOM
-  // ------------------------------------------------------------
-  let products = [];
-  const grid = document.getElementById('productGrid');
-  const emptyState = document.getElementById('emptyState');
-  const emptyMessage = document.getElementById('emptyMessage');
-  const productCount = document.getElementById('productCount');
+    // ------------------------------------------------------------
+    // 2. État & références DOM
+    // ------------------------------------------------------------
+    let products = [];
+    const grid = document.getElementById('productGrid');
+    const emptyState = document.getElementById('emptyState');
+    const emptyMessage = document.getElementById('emptyMessage');
+    const productCount = document.getElementById('productCount');
 
-  // Modal
-  const modal = document.getElementById('productModal');
-  const modalTitle = document.getElementById('modalTitle');
-  const form = document.getElementById('productForm');
-  const productId = document.getElementById('productId');
-  const productName = document.getElementById('productName');
-  const productPrice = document.getElementById('productPrice');
-  const productImageUrl = document.getElementById('productImageUrl');
-  const productImageFile = document.getElementById('productImageFile');
-  const productDescription = document.getElementById('productDescription');
-  const closeModalBtn = document.getElementById('closeModalBtn');
+    const modal = document.getElementById('productModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const form = document.getElementById('productForm');
+    const productId = document.getElementById('productId');
+    const productName = document.getElementById('productName');
+    const productPrice = document.getElementById('productPrice');
+    const productImageUrl = document.getElementById('productImageUrl');
+    const productImageFile = document.getElementById('productImageFile');
+    const productDescription = document.getElementById('productDescription');
+    const closeModalBtn = document.getElementById('closeModalBtn');
 
-  // boutons
-  const openAddModal = document.getElementById('openAddModal');
-  const openAddModalEmpty = document.getElementById('openAddModalEmpty');
-  const refreshBtn = document.getElementById('refreshBtn');
+    const openAddModal = document.getElementById('openAddModal');
+    const openAddModalEmpty = document.getElementById('openAddModalEmpty');
+    const refreshBtn = document.getElementById('refreshBtn');
 
-  // ------------------------------------------------------------
-  // 3. Fonctions utilitaires
-  // ------------------------------------------------------------
-  function showNotification(message, type = 'error') {
-    const existing = document.querySelector('.notification');
-    if (existing) existing.remove();
+    // ------------------------------------------------------------
+    // 3. Fonctions utilitaires
+    // ------------------------------------------------------------
+    function showNotification(message, type = 'error') {
+      const existing = document.querySelector('.notification');
+      if (existing) existing.remove();
 
-    const notif = document.createElement('div');
-    notif.className = `notification ${type}`;
-    notif.textContent = message;
-    document.body.appendChild(notif);
+      const notif = document.createElement('div');
+      notif.className = `notification ${type}`;
+      notif.textContent = message;
+      document.body.appendChild(notif);
 
-    setTimeout(() => {
-      notif.remove();
-    }, 5000);
-  }
+      setTimeout(() => {
+        notif.remove();
+      }, 5000);
+    }
 
-  // ------------------------------------------------------------
-  // 4. Fonctions CRUD avec Supabase
-  // ------------------------------------------------------------
-  async function fetchProducts() {
-    try {
-      emptyMessage.textContent = '⏳ Chargement des produits...';
-      
-      console.log('📡 Requête vers Supabase...');
-      const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .order('created_at', { ascending: false });
-      
-      console.log('📦 Réponse brute:', { data, error });
+    // ------------------------------------------------------------
+    // 4. Fonctions CRUD avec Supabase
+    // ------------------------------------------------------------
+    async function fetchProducts() {
+      try {
+        emptyMessage.textContent = '⏳ Chargement des produits...';
+        
+        console.log('📡 Requête vers Supabase...');
+        const { data, error } = await supabaseClient
+          .from('products')
+          .select('*')
+          .order('created_at', { ascending: false });
+        
+        console.log('📦 Réponse brute:', { data, error });
 
-      if (error) {
-        console.error('❌ Erreur Supabase:', error);
-        if (error.code === '42P01') {
-          emptyMessage.textContent = '❌ La table "products" n\'existe pas. Créez-la dans Supabase !';
-          showNotification('❌ Table "products" inexistante', 'error');
-          products = [];
-          renderProducts();
-          return;
+        if (error) {
+          console.error('❌ Erreur Supabase:', error);
+          if (error.code === '42P01') {
+            emptyMessage.textContent = '❌ La table "products" n\'existe pas. Créez-la dans Supabase !';
+            showNotification('❌ Table "products" inexistante', 'error');
+            products = [];
+            renderProducts();
+            return;
+          }
+          throw error;
         }
-        throw error;
-      }
 
-      products = data || [];
-      console.log(`✅ ${products.length} produits chargés:`, products);
+        products = data || [];
+        console.log(`✅ ${products.length} produits chargés:`, products);
+        
+        if (products.length === 0) {
+          emptyMessage.textContent = '📭 Aucun produit dans le catalogue';
+          document.getElementById('openAddModalEmpty').style.display = 'inline-flex';
+        } else {
+          emptyMessage.textContent = '';
+          document.getElementById('openAddModalEmpty').style.display = 'none';
+        }
+        
+        renderProducts();
+        
+        if (products.length > 0) {
+          showNotification(`✅ ${products.length} produits chargés`, 'success');
+        }
+      } catch (err) {
+        console.error('❌ Erreur générale:', err);
+        emptyMessage.textContent = '❌ Erreur de chargement: ' + err.message;
+        showNotification('❌ Erreur : ' + err.message, 'error');
+        products = [];
+        renderProducts();
+      }
+    }
+
+    async function saveProduct(product) {
+      try {
+        console.log('💾 Sauvegarde du produit:', product);
+        
+        if (product.id) {
+          const { error } = await supabaseClient
+            .from('products')
+            .update({
+              name: product.name,
+              price: product.price,
+              image: product.image,
+              description: product.description,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', product.id);
+          
+          if (error) throw error;
+          showNotification('✅ Produit modifié !', 'success');
+        } else {
+          const { data, error } = await supabaseClient
+            .from('products')
+            .insert({
+              name: product.name,
+              price: product.price,
+              image: product.image,
+              description: product.description
+            })
+            .select();
+          
+          if (error) throw error;
+          console.log('✅ Produit ajouté:', data);
+          showNotification('✅ Produit ajouté !', 'success');
+        }
+        await fetchProducts();
+      } catch (err) {
+        console.error('❌ Erreur sauvegarde:', err);
+        showNotification('❌ Erreur : ' + err.message, 'error');
+      }
+    }
+
+    async function deleteProduct(id) {
+      try {
+        console.log('🗑️ Suppression du produit ID:', id);
+        
+        const { error } = await supabaseClient
+          .from('products')
+          .delete()
+          .eq('id', id);
+        
+        if (error) throw error;
+        showNotification('✅ Produit supprimé !', 'success');
+        await fetchProducts();
+      } catch (err) {
+        console.error('❌ Erreur suppression:', err);
+        showNotification('❌ Erreur : ' + err.message, 'error');
+      }
+    }
+
+    // ------------------------------------------------------------
+    // 5. Rendu des produits
+    // ------------------------------------------------------------
+    function renderProducts() {
+      console.log('🎨 Rendu des produits, count:', products.length);
       
+      const items = grid.querySelectorAll('.product-card');
+      items.forEach(el => el.remove());
+
       if (products.length === 0) {
-        emptyMessage.textContent = '📭 Aucun produit dans le catalogue';
-        document.getElementById('openAddModalEmpty').style.display = 'inline-flex';
-      } else {
-        emptyMessage.textContent = '';
-        document.getElementById('openAddModalEmpty').style.display = 'none';
+        emptyState.style.display = 'block';
+        productCount.textContent = '0';
+        return;
       }
-      
-      renderProducts();
-      
-      if (products.length > 0) {
-        showNotification(`✅ ${products.length} produits chargés`, 'success');
-      }
-    } catch (err) {
-      console.error('❌ Erreur générale:', err);
-      emptyMessage.textContent = '❌ Erreur de chargement: ' + err.message;
-      showNotification('❌ Erreur : ' + err.message, 'error');
-      products = [];
-      renderProducts();
-    }
-  }
 
-  async function saveProduct(product) {
-    try {
-      console.log('💾 Sauvegarde du produit:', product);
-      
-      if (product.id) {
-        // Mise à jour
-        const { error } = await supabase
-          .from('products')
-          .update({
-            name: product.name,
-            price: product.price,
-            image: product.image,
-            description: product.description,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', product.id);
-        
-        if (error) throw error;
-        showNotification('✅ Produit modifié !', 'success');
-      } else {
-        // Insertion
-        const { data, error } = await supabase
-          .from('products')
-          .insert({
-            name: product.name,
-            price: product.price,
-            image: product.image,
-            description: product.description
-          })
-          .select();
-        
-        if (error) throw error;
-        console.log('✅ Produit ajouté:', data);
-        showNotification('✅ Produit ajouté !', 'success');
-      }
-      await fetchProducts();
-    } catch (err) {
-      console.error('❌ Erreur sauvegarde:', err);
-      showNotification('❌ Erreur : ' + err.message, 'error');
-    }
-  }
+      emptyState.style.display = 'none';
+      productCount.textContent = products.length;
 
-  async function deleteProduct(id) {
-    try {
-      console.log('🗑️ Suppression du produit ID:', id);
-      
-      const { error } = await supabase
-        .from('products')
-        .delete()
-        .eq('id', id);
-      
-      if (error) throw error;
-      showNotification('✅ Produit supprimé !', 'success');
-      await fetchProducts();
-    } catch (err) {
-      console.error('❌ Erreur suppression:', err);
-      showNotification('❌ Erreur : ' + err.message, 'error');
-    }
-  }
+      products.forEach((p) => {
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        card.dataset.id = p.id;
 
-  // ------------------------------------------------------------
-  // 5. Rendu des produits
-  // ------------------------------------------------------------
-  function renderProducts() {
-    console.log('🎨 Rendu des produits, count:', products.length);
-    
-    // vider la grille (conserve l'emptyState)
-    const items = grid.querySelectorAll('.product-card');
-    items.forEach(el => el.remove());
+        const img = document.createElement('img');
+        img.className = 'product-img';
+        img.src = p.image || 'https://picsum.photos/seed/' + p.id + '/300/300';
+        img.alt = p.name;
+        img.onerror = () => { 
+          console.log('⚠️ Erreur chargement image pour:', p.name);
+          img.src = 'https://picsum.photos/seed/fallback' + Date.now() + '/300/300'; 
+        };
 
-    if (products.length === 0) {
-      emptyState.style.display = 'block';
-      productCount.textContent = '0';
-      return;
-    }
+        const name = document.createElement('div');
+        name.className = 'product-name';
+        name.textContent = p.name;
 
-    emptyState.style.display = 'none';
-    productCount.textContent = products.length;
+        const price = document.createElement('div');
+        price.className = 'product-price';
+        price.textContent = `${parseFloat(p.price).toFixed(2)} €`;
 
-    products.forEach((p, index) => {
-      const card = document.createElement('div');
-      card.className = 'product-card';
-      card.dataset.id = p.id;
+        const desc = document.createElement('div');
+        desc.style.cssText = 'font-size:0.8rem; color:#475569; margin:0.2rem 0 0.6rem;';
+        desc.textContent = p.description || '';
 
-      const img = document.createElement('img');
-      img.className = 'product-img';
-      img.src = p.image || 'https://picsum.photos/seed/' + p.id + '/300/300';
-      img.alt = p.name;
-      img.onerror = () => { 
-        console.log('⚠️ Erreur chargement image pour:', p.name);
-        img.src = 'https://picsum.photos/seed/fallback' + Date.now() + '/300/300'; 
-      };
+        const actions = document.createElement('div');
+        actions.className = 'card-actions';
 
-      const name = document.createElement('div');
-      name.className = 'product-name';
-      name.textContent = p.name;
+        const editBtn = document.createElement('button');
+        editBtn.className = 'btn btn-outline';
+        editBtn.innerHTML = '<i class="fas fa-edit"></i> Modifier';
+        editBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openEditModal(p.id);
+        });
 
-      const price = document.createElement('div');
-      price.className = 'product-price';
-      price.textContent = `${parseFloat(p.price).toFixed(2)} €`;
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'btn btn-danger';
+        deleteBtn.innerHTML = '<i class="fas fa-trash-alt"></i> Supprimer';
+        deleteBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (confirm(`Supprimer "${p.name}" ?`)) {
+            deleteProduct(p.id);
+          }
+        });
 
-      const desc = document.createElement('div');
-      desc.style.cssText = 'font-size:0.8rem; color:#475569; margin:0.2rem 0 0.6rem;';
-      desc.textContent = p.description || '';
-
-      const actions = document.createElement('div');
-      actions.className = 'card-actions';
-
-      const editBtn = document.createElement('button');
-      editBtn.className = 'btn btn-outline';
-      editBtn.innerHTML = '<i class="fas fa-edit"></i> Modifier';
-      editBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openEditModal(p.id);
+        actions.append(editBtn, deleteBtn);
+        card.append(img, name, price, desc, actions);
+        grid.appendChild(card);
       });
+    }
 
-      const deleteBtn = document.createElement('button');
-      deleteBtn.className = 'btn btn-danger';
-      deleteBtn.innerHTML = '<i class="fas fa-trash-alt"></i> Supprimer';
-      deleteBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (confirm(`Supprimer "${p.name}" ?`)) {
-          deleteProduct(p.id);
-        }
-      });
+    // ------------------------------------------------------------
+    // 6. Gestion du modal / formulaire
+    // ------------------------------------------------------------
+    function openEditModal(id) {
+      const product = products.find(p => p.id === id);
+      if (!product) {
+        console.error('❌ Produit non trouvé ID:', id);
+        return;
+      }
+      console.log('✏️ Édition du produit:', product);
+      
+      modalTitle.innerHTML = '<i class="fas fa-edit"></i> Modifier le produit';
+      productId.value = product.id;
+      productName.value = product.name;
+      productPrice.value = product.price;
+      productImageUrl.value = product.image || '';
+      productDescription.value = product.description || '';
+      productImageFile.value = '';
+      modal.classList.add('active');
+    }
 
-      actions.append(editBtn, deleteBtn);
-      card.append(img, name, price, desc, actions);
-      grid.appendChild(card);
+    function resetModal() {
+      productId.value = '';
+      productName.value = '';
+      productPrice.value = '';
+      productImageUrl.value = '';
+      productDescription.value = '';
+      productImageFile.value = '';
+      modalTitle.innerHTML = '<i class="fas fa-plus-circle"></i> Nouveau produit';
+    }
+
+    // Événements
+    openAddModal.addEventListener('click', () => {
+      console.log('➕ Ouverture modal ajout');
+      resetModal();
+      modal.classList.add('active');
     });
-  }
-
-  // ------------------------------------------------------------
-  // 6. Gestion du modal / formulaire
-  // ------------------------------------------------------------
-  function openEditModal(id) {
-    const product = products.find(p => p.id === id);
-    if (!product) {
-      console.error('❌ Produit non trouvé ID:', id);
-      return;
-    }
-    console.log('✏️ Édition du produit:', product);
     
-    modalTitle.innerHTML = '<i class="fas fa-edit"></i> Modifier le produit';
-    productId.value = product.id;
-    productName.value = product.name;
-    productPrice.value = product.price;
-    productImageUrl.value = product.image || '';
-    productDescription.value = product.description || '';
-    productImageFile.value = '';
-    modal.classList.add('active');
-  }
+    openAddModalEmpty.addEventListener('click', () => {
+      console.log('➕ Ouverture modal ajout (vide)');
+      resetModal();
+      modal.classList.add('active');
+    });
+    
+    closeModalBtn.addEventListener('click', () => {
+      modal.classList.remove('active');
+    });
+    
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.remove('active');
+    });
 
-  function resetModal() {
-    productId.value = '';
-    productName.value = '';
-    productPrice.value = '';
-    productImageUrl.value = '';
-    productDescription.value = '';
-    productImageFile.value = '';
-    modalTitle.innerHTML = '<i class="fas fa-plus-circle"></i> Nouveau produit';
-  }
+    productImageFile.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        productImageUrl.value = ev.target.result;
+        console.log('🖼️ Image chargée depuis la galerie');
+      };
+      reader.readAsDataURL(file);
+    });
 
-  // Événements
-  openAddModal.addEventListener('click', () => {
-    console.log('➕ Ouverture modal ajout');
-    resetModal();
-    modal.classList.add('active');
-  });
-  
-  openAddModalEmpty.addEventListener('click', () => {
-    console.log('➕ Ouverture modal ajout (vide)');
-    resetModal();
-    modal.classList.add('active');
-  });
-  
-  closeModalBtn.addEventListener('click', () => {
-    modal.classList.remove('active');
-  });
-  
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) modal.classList.remove('active');
-  });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = productId.value ? parseInt(productId.value) : null;
+      const name = productName.value.trim();
+      const price = parseFloat(productPrice.value);
+      const image = productImageUrl.value.trim() || 'https://picsum.photos/seed/' + Date.now() + '/300/300';
+      const description = productDescription.value.trim();
 
-  // Gestion du fichier image
-  productImageFile.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      productImageUrl.value = ev.target.result;
-      console.log('🖼️ Image chargée depuis la galerie');
-    };
-    reader.readAsDataURL(file);
-  });
+      if (!name || isNaN(price) || price < 0) {
+        showNotification('⚠️ Veuillez saisir un nom et un prix valide.', 'error');
+        return;
+      }
 
-  // Soumission formulaire
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const id = productId.value ? parseInt(productId.value) : null;
-    const name = productName.value.trim();
-    const price = parseFloat(productPrice.value);
-    const image = productImageUrl.value.trim() || 'https://picsum.photos/seed/' + Date.now() + '/300/300';
-    const description = productDescription.value.trim();
+      const product = { id, name, price, image, description };
+      await saveProduct(product);
+      modal.classList.remove('active');
+    });
 
-    if (!name || isNaN(price) || price < 0) {
-      showNotification('⚠️ Veuillez saisir un nom et un prix valide.', 'error');
-      return;
-    }
+    refreshBtn.addEventListener('click', () => {
+      console.log('🔄 Rafraîchissement manuel');
+      fetchProducts();
+    });
 
-    const product = { id, name, price, image, description };
-    await saveProduct(product);
-    modal.classList.remove('active');
-  });
-
-  // Rafraîchir
-  refreshBtn.addEventListener('click', () => {
-    console.log('🔄 Rafraîchissement manuel');
+    // ------------------------------------------------------------
+    // 7. Lancement
+    // ------------------------------------------------------------
+    console.log('🚀 Lancement de l\'application...');
     fetchProducts();
-  });
 
-  // ------------------------------------------------------------
-  // 7. Lancement
-  // ------------------------------------------------------------
-  console.log('🚀 Lancement de l\'application...');
-  fetchProducts();
+  })(); // Fin de la IIFE
 </script>
 </body>
 </html>
