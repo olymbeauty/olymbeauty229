@@ -299,6 +299,30 @@
       pointer-events: none;
     }
 
+    /* Notification */
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      color: white;
+      font-weight: 500;
+      z-index: 1000;
+      animation: slideIn 0.3s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    }
+    .notification.error {
+      background: #dc2626;
+    }
+    .notification.success {
+      background: #16a34a;
+    }
+    @keyframes slideIn {
+      from { transform: translateX(100px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
     /* mobile */
     @media (max-width: 640px) {
       .toolbar { flex-direction: column; align-items: stretch; }
@@ -345,10 +369,10 @@
     <h2 id="modalTitle"><i class="fas fa-pen-fancy"></i> Nouveau produit</h2>
     <form id="productForm">
       <input type="hidden" id="productId" value="">
-      <label for="productName">Nom</label>
+      <label for="productName">Nom *</label>
       <input type="text" id="productName" placeholder="Ex: Chaise ergonomique" required>
 
-      <label for="productPrice">Prix (€)</label>
+      <label for="productPrice">Prix (€) *</label>
       <input type="number" id="productPrice" placeholder="49.99" step="0.01" required>
 
       <label for="productImage">Image (URL ou depuis galerie)</label>
@@ -373,12 +397,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   // ------------------------------------------------------------
-  // 1. Configuration Supabase (VOS IDENTIFIANTS)
+  // 1. Configuration Supabase
   // ------------------------------------------------------------
   const SUPABASE_URL = 'https://ycjomnizzxbnasxbcbsv.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_D9VvRVOzKgmBIREOV9Li-Q_K83yFWFQ';
 
-  // Initialisation Supabase
   const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   // ------------------------------------------------------------
@@ -400,7 +423,6 @@
   const productImageFile = document.getElementById('productImageFile');
   const productDescription = document.getElementById('productDescription');
   const closeModalBtn = document.getElementById('closeModalBtn');
-  const saveBtn = document.getElementById('saveProductBtn');
 
   // boutons
   const openAddModal = document.getElementById('openAddModal');
@@ -408,7 +430,24 @@
   const refreshBtn = document.getElementById('refreshBtn');
 
   // ------------------------------------------------------------
-  // 3. Fonctions CRUD avec Supabase
+  // 3. Fonctions utilitaires
+  // ------------------------------------------------------------
+  function showNotification(message, type = 'error') {
+    const existing = document.querySelector('.notification');
+    if (existing) existing.remove();
+
+    const notif = document.createElement('div');
+    notif.className = `notification ${type}`;
+    notif.textContent = message;
+    document.body.appendChild(notif);
+
+    setTimeout(() => {
+      notif.remove();
+    }, 5000);
+  }
+
+  // ------------------------------------------------------------
+  // 4. Fonctions CRUD avec Supabase
   // ------------------------------------------------------------
   async function fetchProducts() {
     try {
@@ -417,12 +456,23 @@
         .select('*')
         .order('created_at', { ascending: false });
       
-      if (error) throw error;
+      if (error) {
+        if (error.code === '42P01') {
+          showNotification('❌ La table "products" n\'existe pas encore. Créez-la dans Supabase !', 'error');
+          products = [];
+          renderProducts();
+          return;
+        }
+        throw error;
+      }
       products = data || [];
       renderProducts();
+      if (products.length > 0) {
+        showNotification(`✅ ${products.length} produits chargés`, 'success');
+      }
     } catch (err) {
       console.error('Erreur chargement :', err);
-      alert('❌ Erreur lors du chargement des produits : ' + err.message);
+      showNotification('❌ Erreur de chargement : ' + err.message, 'error');
       products = [];
       renderProducts();
     }
@@ -444,6 +494,7 @@
           .eq('id', product.id);
         
         if (error) throw error;
+        showNotification('✅ Produit modifié avec succès !', 'success');
       } else {
         // Insertion
         const { error } = await supabase
@@ -456,11 +507,12 @@
           });
         
         if (error) throw error;
+        showNotification('✅ Produit ajouté avec succès !', 'success');
       }
       await fetchProducts();
     } catch (err) {
       console.error('Erreur sauvegarde :', err);
-      alert('❌ Erreur lors de la sauvegarde : ' + err.message);
+      showNotification('❌ Erreur de sauvegarde : ' + err.message, 'error');
     }
   }
 
@@ -472,15 +524,16 @@
         .eq('id', id);
       
       if (error) throw error;
+      showNotification('✅ Produit supprimé avec succès !', 'success');
       await fetchProducts();
     } catch (err) {
       console.error('Erreur suppression :', err);
-      alert('❌ Erreur lors de la suppression : ' + err.message);
+      showNotification('❌ Erreur de suppression : ' + err.message, 'error');
     }
   }
 
   // ------------------------------------------------------------
-  // 4. Rendu des produits
+  // 5. Rendu des produits
   // ------------------------------------------------------------
   function renderProducts() {
     // vider la grille (conserve l'emptyState)
@@ -548,7 +601,7 @@
   }
 
   // ------------------------------------------------------------
-  // 5. Gestion du modal / formulaire
+  // 6. Gestion du modal / formulaire
   // ------------------------------------------------------------
   function openEditModal(id) {
     const product = products.find(p => p.id === id);
@@ -592,7 +645,7 @@
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
-      productImageUrl.value = ev.target.result; // image encodée en base64
+      productImageUrl.value = ev.target.result;
     };
     reader.readAsDataURL(file);
   });
@@ -607,7 +660,7 @@
     const description = productDescription.value.trim();
 
     if (!name || isNaN(price) || price < 0) {
-      alert('⚠️ Veuillez saisir un nom et un prix valide.');
+      showNotification('⚠️ Veuillez saisir un nom et un prix valide.', 'error');
       return;
     }
 
@@ -620,7 +673,7 @@
   refreshBtn.addEventListener('click', fetchProducts);
 
   // ------------------------------------------------------------
-  // 6. Lancement
+  // 7. Lancement
   // ------------------------------------------------------------
   // Charger les produits au démarrage
   fetchProducts();
